@@ -1,0 +1,47 @@
+# Fix Rocky repos because they are bad on all installs
+# IMPORTANT: DO THIS ON EVERY ROCKY MACHINE RUNNING DOCKER
+
+sudo sed -i 's/mirrorlist/#mirrorlist/g' /etc/yum.repos.d/rocky*.repo
+sudo sed -i 's|#baseurl=http://dl.rockylinux.org/$contentdir|baseurl=http://dl.rockylinux.org/pub/rocky|g' /etc/yum.repos.d/rocky*.repo
+sudo dnf clean all
+sudo dnf update -y
+
+# Add Docker repo
+
+sudo tee /etc/yum.repos.d/docker-ce.repo <<EOF
+[docker-ce-stable]
+name=Docker CE Stable
+baseurl=https://download.docker.com/linux/centos/9/x86_64/stable
+enabled=1
+gpgcheck=1
+gpgkey=https://download.docker.com/linux/centos/gpg
+module_hotfixes=true
+EOF
+
+# Install Docker
+
+sudo dnf install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+sudo systemctl start docker
+sudo systemctl enable docker
+
+# Create compose file
+
+mkdir ~/dvwa
+cd ~/dvwa
+cat > docker-compose.yml <<EOF
+version: '3'
+services:
+  dvwa:
+    image: vulnerables/web-dvwa
+    ports:
+      - "80:80"
+    restart: unless-stopped
+EOF
+
+# Run
+
+sudo docker compose up -d
+
+# Check
+
+sudo docker compose ps
